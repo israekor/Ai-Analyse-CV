@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Analyseur de CV IA</title>
+
+    <style>
+      /* Reset léger */
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      body {
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: linear-gradient(135deg, #4f46e5, #3b82f6);
+        padding: 20px;
+        color: #333;
+      }
+
+      .card {
+        background: #fff;
+        border-radius: 16px;
+        padding: 40px 30px;
+        width: 100%;
+        max-width: 600px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        text-align: center;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+      }
+
+      .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.2);
+      }
+
+      h1 {
+        font-size: 2rem;
+        margin-bottom: 30px;
+        color: #1f2937;
+      }
+
+      /* Bouton fichier stylé */
+      .file-input-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+
+      .file-input-wrapper button {
+        background: linear-gradient(90deg, #4f46e5, #3b82f6);
+        color: #fff;
+        padding: 12px 24px;
+        font-size: 1rem;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .file-input-wrapper button:hover {
+        background: linear-gradient(90deg, #3730a3, #2563eb);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+      }
+
+      .file-name {
+        margin-top: 10px;
+        font-size: 0.95rem;
+        color: #555;
+      }
+
+      button#analyzeBtn {
+        background: linear-gradient(90deg, #4f46e5, #3b82f6);
+        color: #fff;
+        padding: 14px 24px;
+        font-size: 1rem;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      button#analyzeBtn:hover {
+        background: linear-gradient(90deg, #3730a3, #2563eb);
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+      }
+
+      pre {
+        text-align: left;
+        background: #f3f4f6;
+        border-radius: 12px;
+        padding: 20px;
+        margin-top: 25px;
+        max-height: 300px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+      }
+
+      /* Animation de chargement */
+      .loading {
+        margin-top: 20px;
+        height: 4px;
+        width: 100%;
+        background: #e5e7eb;
+        border-radius: 2px;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .loading::after {
+        content: '';
+        position: absolute;
+        left: -50%;
+        width: 50%;
+        height: 100%;
+        background: linear-gradient(90deg, #4f46e5, #3b82f6);
+        animation: loading 1s infinite;
+      }
+
+      @keyframes loading {
+        0% {
+          left: -50%;
+        }
+        50% {
+          left: 100%;
+        }
+        100% {
+          left: 100%;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="card">
+      <h1>Analyseur de CV (IA)</h1>
+
+      <div class="file-input-wrapper">
+        <input type="file" id="cvFile" style="display: none" />
+        <button type="button" id="customButton">Choisir un fichier</button>
+        <div class="file-name" id="fileName">Aucun fichier sélectionné</div>
+      </div>
+
+      <button id="analyzeBtn">Analyser</button>
+
+      <div class="loading" id="loading" style="display: none"></div>
+
+      <pre id="result"></pre>
+    </div>
+
+    <script>
+      const input = document.getElementById('cvFile');
+      const button = document.getElementById('customButton');
+      const fileName = document.getElementById('fileName');
+      const analyzeBtn = document.getElementById('analyzeBtn');
+      const result = document.getElementById('result');
+      const loading = document.getElementById('loading');
+
+      // Ouvrir input fichier
+      button.addEventListener('click', () => input.click());
+
+      // Affichage nom du fichier
+      input.addEventListener('change', () => {
+        fileName.textContent = input.files.length
+          ? input.files[0].name
+          : 'Aucun fichier sélectionné';
+      });
+
+      // Envoi + récupération résultat
+      analyzeBtn.addEventListener('click', async () => {
+        result.textContent = '';
+
+        if (!input.files.length) {
+          alert("Veuillez sélectionner un fichier CV avant d'analyser.");
+          return;
+        }
+
+        loading.style.display = 'block';
+
+        const formData = new FormData();
+        formData.append('file', input.files[0]);
+
+        try {
+          const response = await fetch('http://localhost:8000/analyze', {
+            method: 'POST',
+            body: formData,
+          });
+
+          if (!response.ok) {
+            throw new Error('Erreur lors de l’envoi.');
+          }
+
+          const data = await response.json();
+          result.textContent = JSON.stringify(data, null, 2);
+        } catch (err) {
+          console.error(err);
+          result.textContent = 'Une erreur est survenue.';
+        } finally {
+          loading.style.display = 'none';
+        }
+      });
+    </script>
+  </body>
+</html>
